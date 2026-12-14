@@ -1,599 +1,194 @@
---[[
-  VEYA GUI v1.0 — для Delta Executor (Luau)
-  Тема: чёрно-розовая, с бантиками.
-  Перетаскивание окна за шапку. Кнопка «×» — скрыть окно,
-  в углу появляется иконка «VEYA», по клику окно возвращается.
-  Кнопки «Авто-фарм» и «Капсулы» — каркас со статусом ВКЛ/ВЫКЛ.
-  Логику сбора не встраивал — см. пометки «СЮДА СВОЮ ЛОГИКУ».
-]]
 
--- ===== Сервисы =====
+-- VEYA KILL AMAI
+-- Horror GUI
+
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
+
 local player = Players.LocalPlayer
-local playerGui = player:WaitForChild("PlayerGui")
-
--- ===== Цвета (чёрно-розовая тема) =====
-local C = {
-    bg          = Color3.fromRGB(18, 18, 24),      -- тёмный фон окна
-    panel       = Color3.fromRGB(26, 22, 30),      -- панели
-    pink        = Color3.fromRGB(255, 92, 178),    -- основной розовый
-    pink_dark   = Color3.fromRGB(219, 64, 130),    -- розовый потемнее (нажатие)
-    text        = Color3.fromRGB(245, 230, 240),   -- текст
-    text_dim    = Color3.fromRGB(170, 150, 165),   -- приглушённый текст
-    line        = Color3.fromRGB(60, 48, 68),      -- линии-разделители
-    bantik      = Color3.fromRGB(255, 140, 200),   -- бантик
-}
-
--- ===== Утилита: скруглённые углы (бантик-эффект) =====
-local function addBantik(frame, size)
-    local corner = Instance.new("UICorner")
-    corner.CornerRadius = UDim.new(0, size or 14)
-    corner.Parent = frame
-    return corner
-end
-
--- ===== Утилита: рамка-бантик (розовая обводка) =====
-local function addStroke(frame)
-    local stroke = Instance.new("UIStroke")
-    stroke.Color = C.bantik
-    stroke.Thickness = 2
-    stroke.Parent = frame
-    return stroke
-end
-
--- ===== Главное окно =====
 local gui = Instance.new("ScreenGui")
-gui.Name = "VEYA_Gui"
+gui.Name = "VEYA_GUI"
 gui.ResetOnSpawn = false
-gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-gui.Parent = playerGui
+gui.Parent = player:WaitForChild("PlayerGui")
 
--- затемнение-подложка (по желанию, можно убрать)
-local shade = Instance.new("Frame")
-shade.Size = UDim2.fromScale(1, 1)
-shade.BackgroundTransparency = 1
-shade.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-shade.Parent = gui
+local main = Instance.new("Frame")
+main.Name = "Main"
+main.Size = UDim2.fromOffset(350, 420)
+main.Position = UDim2.new(0.5, -175, 0.5, -210)
+main.BackgroundColor3 = Color3.fromRGB(12, 8, 8)
+main.BorderSizePixel = 0
+main.Parent = gui
 
--- окно
-local window = Instance.new("Frame")
-window.Name = "Window"
-window.AnchorPoint = Vector2.new(0.5, 0.5)
-window.Position = UDim2.fromScale(0.5, 0.5)
-window.Size = UDim2.fromOffset(300, 420)
-window.BackgroundColor3 = C.bg
-window.BorderSizePixel = 0
-window.Parent = gui
-addBantik(window, 18)
-addStroke(window)
+Instance.new("UICorner", main).CornerRadius =
+    UDim.new(0, 12)
 
--- ===== Шапка (за неё перетаскиваем) =====
-local header = Instance.new("Frame")
-header.Name = "Header"
-header.Size = UDim2.new(1, 0, 0, 40)
-header.BackgroundColor3 = C.panel
-header.Parent = window
-addBantik(header, 18)
+local stroke = Instance.new("UIStroke")
+stroke.Color = Color3.fromRGB(160, 0, 0)
+stroke.Thickness = 2
+stroke.Parent = main
 
--- заголовок с бантиком-эмодзи (текстом, т.к. emoji в Drawing нет)
+-- TITLE
+
 local title = Instance.new("TextLabel")
-title.Name = "Title"
-title.Size = UDim2.new(1, -50, 1, 0)
-title.Position = UDim2.fromOffset(12, 0)
+title.Size = UDim2.new(1, -50, 0, 55)
+title.Position = UDim2.fromOffset(10, 5)
 title.BackgroundTransparency = 1
-title.Text = "🎀 VEYA  v1.0"
-title.TextColor3 = C.pink
-title.TextSize = 17
-title.Font = Enum.Font.GothamBold
-title.TextXAlignment = Enum.TextXAlignment.Left
-title.Parent = header
+title.Text = "VEYA KILL AMAI"
+title.TextColor3 = Color3.fromRGB(220, 0, 0)
+title.TextSize = 24
+title.Font = Enum.Font.GothamBlack
+title.Parent = main
 
--- кнопка закрытия «×»
-local closeBtn = Instance.new("TextButton")
-closeBtn.Name = "Close"
-closeBtn.Size = UDim2.fromOffset(30, 30)
-closeBtn.Position = UDim2.new(1, -36, 0, 5)
-closeBtn.AnchorPoint = Vector2.new(0, 0)
-closeBtn.BackgroundColor3 = C.pink_dark
-closeBtn.Text = "×"
-closeBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-closeBtn.TextSize = 20
-closeBtn.Font = Enum.Font.GothamBold
-closeBtn.Parent = header
-addBantik(closeBtn, 12)
+-- CLOSE BUTTON
 
--- ===== Иконка VEYA (появляется после закрытия) =====
-local icon = Instance.new("TextButton")
-icon.Name = "VEYA_Icon"
-icon.AnchorPoint = Vector2.new(1, 0)
-icon.Position = UDim2.new(1, -12, 0, 12)
-icon.Size = UDim2.fromOffset(56, 56)
-icon.BackgroundColor3 = C.pink
-icon.Text = "VEYA"
-icon.TextColor3 = Color3.fromRGB(255, 255, 255)
-icon.TextSize = 12
-icon.Font = Enum.Font.GothamBold
-icon.Visible = false
-icon.Parent = gui
-addBantik(icon, 16)
-addStroke(icon)
+local close = Instance.new("TextButton")
+close.Size = UDim2.fromOffset(35, 35)
+close.Position = UDim2.new(1, -42, 0, 10)
+close.BackgroundColor3 = Color3.fromRGB(120, 0, 0)
+close.Text = "X"
+close.TextColor3 = Color3.new(1, 1, 1)
+close.TextSize = 18
+close.Parent = main
 
--- подсказка у иконки
-local iconTip = Instance.new("TextLabel")
-iconTip.Name = "Tip"
-iconTip.Size = UDim2.fromOffset(120, 22)
-iconTip.Position = UDim2.fromOffset(62, 8)
-iconTip.AnchorPoint = Vector2.new(1, 0)
-iconTip.BackgroundTransparency = 1
-iconTip.Text = "открыть VEYA"
-iconTip.TextColor3 = C.text_dim
-iconTip.TextSize = 11
-iconTip.Font = Enum.Font.Gotham
-iconTip.TextXAlignment = Enum.TextXAlignment.Right
-iconTip.Visible = false
-iconTip.Parent = icon
+Instance.new("UICorner", close)
 
--- ===== Тело окна =====
-local body = Instance.new("Frame")
-body.Name = "Body"
-body.Position = UDim2.fromOffset(0, 44)
-body.Size = UDim2.new(1, -16, 1, -50)
-body.AnchorPoint = Vector2.new(0, 0)
-body.BackgroundColor3 = C.panel
-body.Parent = window
-addBantik(body, 14)
+-- HORROR FIGURE
 
--- разделитель под шапкой
-local lineTop = Instance.new("Frame")
-lineTop.Size = UDim2.new(1, -20, 0, 1)
-lineTop.Position = UDim2.fromOffset(10, 6)
-lineTop.BackgroundColor3 = C.line
-lineTop.BorderSizePixel = 0
-lineTop.Parent = body
+local figure = Instance.new("Frame")
+figure.Size = UDim2.fromOffset(110, 190)
+figure.Position = UDim2.new(0.5, -55, 0, 85)
+figure.BackgroundTransparency = 1
+figure.Parent = main
 
--- ===== Статус-панель =====
-local status = Instance.new("TextLabel")
-status.Name = "Status"
-status.Size = UDim2.new(1, -24, 0, 26)
-status.Position = UDim2.fromOffset(12, 14)
-status.BackgroundTransparency = 1
-status.Text = "всё выключено"
-status.TextColor3 = C.text_dim
-status.TextSize = 13
-status.Font = Enum.Font.Gotham
-status.TextXAlignment = Enum.TextXAlignment.Left
-status.Parent = body
+local function createPart(size, position)
+    local part = Instance.new("Frame")
+    part.Size = size
+    part.Position = position
+    part.BackgroundColor3 = Color3.fromRGB(240, 240, 240)
+    part.BorderSizePixel = 0
+    part.Parent = figure
 
--- ===== Кнопка-утилита (розовая, общая) =====
-local function makeButton(name, text, y)
-    local btn = Instance.new("TextButton")
-    btn.Name = name
-    btn.Size = UDim2.new(1, -24, 0, 40)
-    btn.Position = UDim2.fromOffset(12, y)
-    btn.BackgroundColor3 = C.pink
-    btn.Text = text
-    btn.TextColor3 = Color3.fromRGB(255, 255, 255)
-    btn.TextSize = 14
-    btn.Font = Enum.Font.GothamBold
-    btn.Parent = body
-    addBantik(btn, 12)
+    Instance.new("UICorner", part).CornerRadius =
+        UDim.new(0, 8)
 
-    -- индикатор ВКЛ/ВЫКЛ справа
-    local state = Instance.new("TextLabel")
-    state.Name = "State"
-    state.Size = UDim2.fromOffset(50, 20)
-    state.Position = UDim2.new(1, -58, 0, 10)
-    state.AnchorPoint = Vector2.new(0, 0)
-    state.BackgroundTransparency = 1
-    state.Text = "ВЫКЛ"
-    state.TextColor3 = C.text_dim
-    state.TextSize = 12
-    state.Font = Enum.Font.GothamBold
-    state.Parent = btn
-
-    return btn, state
+    return part
 end
 
-local farmBtn, farmState = makeButton("Farm", "🎀 Авто-фарм", 52)
-local capBtn,  capState  = makeButton("Caps", "🎀 Капсулы", 104)
+-- Head
+local head = createPart(
+    UDim2.fromOffset(48, 48),
+    UDim2.fromOffset(31, 0)
+)
 
--- разделитель между кнопками
-local lineMid = Instance.new("Frame")
-lineMid.Size = UDim2.new(1, -24, 0, 1)
-lineMid.Position = UDim2.fromOffset(12, 158)
-lineMid.BackgroundColor3 = C.line
-lineMid.BorderSizePixel = 0
-lineMid.Parent = body
+-- Body
+createPart(
+    UDim2.fromOffset(55, 85),
+    UDim2.fromOffset(27, 53)
+)
 
--- подпись внизу
-local foot = Instance.new("TextLabel")
-foot.Name = "Footer"
-foot.Size = UDim2.new(1, -24, 0, 22)
-foot.Position = UDim2.fromOffset(12, 320)
-foot.BackgroundTransparency = 1
-foot.Text = "VEYA — двигай за шапку · × — скрыть"
-foot.TextColor3 = C.text_dim
-foot.TextSize = 11
-foot.Font = Enum.Font.Gotham
-foot.TextXAlignment = Enum.TextXAlignment.Left
-foot.Parent = body
+-- Arms
+createPart(
+    UDim2.fromOffset(18, 75),
+    UDim2.fromOffset(5, 55)
+)
 
--- ===== Перетаскивание окна за шапку =====
-local dragging = false
-local dragStart, startPos
+createPart(
+    UDim2.fromOffset(18, 75),
+    UDim2.fromOffset(87, 55)
+)
 
-header.InputBegan:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1
-       or input.UserInputType == Enum.UserInputType.Touch then
-        dragging = true
-        dragStart = input.Position
-        startPos = window.Position
+-- Legs
+createPart(
+    UDim2.fromOffset(23, 65),
+    UDim2.fromOffset(27, 138)
+)
+
+createPart(
+    UDim2.fromOffset(23, 65),
+    UDim2.fromOffset(60, 138)
+)
+
+-- HORROR TEXT
+
+local subtitle = Instance.new("TextLabel")
+subtitle.Size = UDim2.new(1, -20, 0, 35)
+subtitle.Position = UDim2.fromOffset(10, 300)
+subtitle.BackgroundTransparency = 1
+subtitle.Text = "SHE IS WATCHING..."
+subtitle.TextColor3 = Color3.fromRGB(180, 0, 0)
+subtitle.TextSize = 18
+subtitle.Font = Enum.Font.GothamBold
+subtitle.Parent = main
+
+local info = Instance.new("TextLabel")
+info.Size = UDim2.new(1, -20, 0, 30)
+info.Position = UDim2.fromOffset(10, 340)
+info.BackgroundTransparency = 1
+info.Text = "VEYA HORROR PROJECT"
+info.TextColor3 = Color3.fromRGB(130, 130, 130)
+info.TextSize = 12
+info.Font = Enum.Font.Gotham
+info.Parent = main
+
+-- RED FLICKER
+
+task.spawn(function()
+    while gui.Parent do
+        TweenService:Create(
+            stroke,
+            TweenInfo.new(0.8),
+            {Color = Color3.fromRGB(255, 0, 0)}
+        ):Play()
+
+        task.wait(0.8)
+
+        TweenService:Create(
+            stroke,
+            TweenInfo.new(0.8),
+            {Color = Color3.fromRGB(80, 0, 0)}
+        ):Play()
+
+        task.wait(0.8)
     end
 end)
 
-header.InputEnded:Connect(function(input)
+-- DRAG WINDOW
+
+local dragging = false
+local dragStart
+local startPosition
+
+main.InputBegan:Connect(function(input)
     if input.UserInputType == Enum.UserInputType.MouseButton1
-       or input.UserInputType == Enum.UserInputType.Touch then
-        dragging = false
+    or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPosition = main.Position
     end
 end)
 
 game:GetService("UserInputService").InputChanged:Connect(function(input)
-    if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
+    if dragging and (
+        input.UserInputType == Enum.UserInputType.MouseMovement
+        or input.UserInputType == Enum.UserInputType.Touch
+    ) then
         local delta = input.Position - dragStart
-        window.Position = UDim2.fromOffset(
-            startPos.X.Offset + delta.X,
-            startPos.Y.Offset + delta.Y
+        main.Position = UDim2.new(
+            startPosition.X.Scale,
+            startPosition.X.Offset + delta.X,
+            startPosition.Y.Scale,
+            startPosition.Y.Offset + delta.Y
         )
     end
 end)
 
--- ===== Логика закрытия / иконки VEYA =====
-local function hideWindow()
-    window.Visible = false
-    icon.Visible = true
-    iconTip.Visible = true
-end
-
-local function showWindow()
-    icon.Visible = false
-    iconTip.Visible = false
-    window.Visible = true
-end
-
-closeBtn.Activated:Connect(hideWindow)
-icon.Activated:Connect(showWindow)
-
--- ===== Состояния кнопок (каркас — без логики фарма) =====
-local farmOn = false
-local capsOn = false
-
-farmBtn.Activated:Connect(function()
-    farmOn = not farmOn
-    farmState.Text = farmOn and "ВКЛ" or "ВЫКЛ"
-    farmState.TextColor3 = farmOn and C.pink or C.text_dim
-    farmBtn.BackgroundColor3 = farmOn and C.pink_dark or C.pink
-    print("[VEYA] Авто-фарм " .. (farmOn and "ВКЛ" or "ВЫКЛ"))
-    --[[
-        СЮДА СВОЮ ЛОГИКУ АВТО-ФАРМА.
-        Кнопка только переключает состояние и показывает его в GUI.
-        Сам сбор валюты/орнаментов/капсул сюда не встраиваю —
-        это автоматизация в чужой игре, готовый код не даю.
-    ]]
-end)
-
-capBtn.Activated:Connect(function()
-    capsOn = not capsOn
-    capState.Text = capsOn and "ВКЛ" or "ВЫКЛ"
-    capState.TextColor3 = capsOn and C.pink or C.text_dim
-    capBtn.BackgroundColor3 = capsOn and C.pink_dark or C.pink
-    print("[VEYA] Капсулы " .. (capsOn and "ВКЛ" or "ВЫКЛ"))
-    --[[
-        СЮДА СВОЮ ЛОГИКУ СБОРА КАПСУЛ.
-        То же самое: состояние кнопка держит, интерфейс показывает,
-        но сам сбор валюты не пишу.
-    ]]
-end)
-
--- стартовое состояние
-print("[VEYA] GUI запущен. Перетаскивай за шапку, × — скрыть, иконка VEYA — вернуть.")--[[
-  VEYA GUI v1.0 — для Delta Executor (Luau)
-  Тема: чёрно-розовая, с бантиками.
-  Перетаскивание окна за шапку. Кнопка «×» — скрыть окно,
-  в углу появляется иконка «VEYA», по клику окно возвращается.
-  Кнопки «Авто-фарм» и «Капсулы» — каркас со статусом ВКЛ/ВЫКЛ.
-  Логику сбора не встраивал — см. пометки «СЮДА СВОЮ ЛОГИКУ».
-]]
-
--- ===== Сервисы =====
-local Players = game:GetService("Players")
-local TweenService = game:GetService("TweenService")
-local player = Players.LocalPlayer
-local playerGui = player:WaitForChild("PlayerGui")
-
--- ===== Цвета (чёрно-розовая тема) =====
-local C = {
-    bg          = Color3.fromRGB(18, 18, 24),      -- тёмный фон окна
-    panel       = Color3.fromRGB(26, 22, 30),      -- панели
-    pink        = Color3.fromRGB(255, 92, 178),    -- основной розовый
-    pink_dark   = Color3.fromRGB(219, 64, 130),    -- розовый потемнее (нажатие)
-    text        = Color3.fromRGB(245, 230, 240),   -- текст
-    text_dim    = Color3.fromRGB(170, 150, 165),   -- приглушённый текст
-    line        = Color3.fromRGB(60, 48, 68),      -- линии-разделители
-    bantik      = Color3.fromRGB(255, 140, 200),   -- бантик
-}
-
--- ===== Утилита: скруглённые углы (бантик-эффект) =====
-local function addBantik(frame, size)
-    local corner = Instance.new("UICorner")
-    corner.CornerRadius = UDim.new(0, size or 14)
-    corner.Parent = frame
-    return corner
-end
-
--- ===== Утилита: рамка-бантик (розовая обводка) =====
-local function addStroke(frame)
-    local stroke = Instance.new("UIStroke")
-    stroke.Color = C.bantik
-    stroke.Thickness = 2
-    stroke.Parent = frame
-    return stroke
-end
-
--- ===== Главное окно =====
-local gui = Instance.new("ScreenGui")
-gui.Name = "VEYA_Gui"
-gui.ResetOnSpawn = false
-gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-gui.Parent = playerGui
-
--- затемнение-подложка (по желанию, можно убрать)
-local shade = Instance.new("Frame")
-shade.Size = UDim2.fromScale(1, 1)
-shade.BackgroundTransparency = 1
-shade.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-shade.Parent = gui
-
--- окно
-local window = Instance.new("Frame")
-window.Name = "Window"
-window.AnchorPoint = Vector2.new(0.5, 0.5)
-window.Position = UDim2.fromScale(0.5, 0.5)
-window.Size = UDim2.fromOffset(300, 420)
-window.BackgroundColor3 = C.bg
-window.BorderSizePixel = 0
-window.Parent = gui
-addBantik(window, 18)
-addStroke(window)
-
--- ===== Шапка (за неё перетаскиваем) =====
-local header = Instance.new("Frame")
-header.Name = "Header"
-header.Size = UDim2.new(1, 0, 0, 40)
-header.BackgroundColor3 = C.panel
-header.Parent = window
-addBantik(header, 18)
-
--- заголовок с бантиком-эмодзи (текстом, т.к. emoji в Drawing нет)
-local title = Instance.new("TextLabel")
-title.Name = "Title"
-title.Size = UDim2.new(1, -50, 1, 0)
-title.Position = UDim2.fromOffset(12, 0)
-title.BackgroundTransparency = 1
-title.Text = "🎀 VEYA  v1.0"
-title.TextColor3 = C.pink
-title.TextSize = 17
-title.Font = Enum.Font.GothamBold
-title.TextXAlignment = Enum.TextXAlignment.Left
-title.Parent = header
-
--- кнопка закрытия «×»
-local closeBtn = Instance.new("TextButton")
-closeBtn.Name = "Close"
-closeBtn.Size = UDim2.fromOffset(30, 30)
-closeBtn.Position = UDim2.new(1, -36, 0, 5)
-closeBtn.AnchorPoint = Vector2.new(0, 0)
-closeBtn.BackgroundColor3 = C.pink_dark
-closeBtn.Text = "×"
-closeBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-closeBtn.TextSize = 20
-closeBtn.Font = Enum.Font.GothamBold
-closeBtn.Parent = header
-addBantik(closeBtn, 12)
-
--- ===== Иконка VEYA (появляется после закрытия) =====
-local icon = Instance.new("TextButton")
-icon.Name = "VEYA_Icon"
-icon.AnchorPoint = Vector2.new(1, 0)
-icon.Position = UDim2.new(1, -12, 0, 12)
-icon.Size = UDim2.fromOffset(56, 56)
-icon.BackgroundColor3 = C.pink
-icon.Text = "VEYA"
-icon.TextColor3 = Color3.fromRGB(255, 255, 255)
-icon.TextSize = 12
-icon.Font = Enum.Font.GothamBold
-icon.Visible = false
-icon.Parent = gui
-addBantik(icon, 16)
-addStroke(icon)
-
--- подсказка у иконки
-local iconTip = Instance.new("TextLabel")
-iconTip.Name = "Tip"
-iconTip.Size = UDim2.fromOffset(120, 22)
-iconTip.Position = UDim2.fromOffset(62, 8)
-iconTip.AnchorPoint = Vector2.new(1, 0)
-iconTip.BackgroundTransparency = 1
-iconTip.Text = "открыть VEYA"
-iconTip.TextColor3 = C.text_dim
-iconTip.TextSize = 11
-iconTip.Font = Enum.Font.Gotham
-iconTip.TextXAlignment = Enum.TextXAlignment.Right
-iconTip.Visible = false
-iconTip.Parent = icon
-
--- ===== Тело окна =====
-local body = Instance.new("Frame")
-body.Name = "Body"
-body.Position = UDim2.fromOffset(0, 44)
-body.Size = UDim2.new(1, -16, 1, -50)
-body.AnchorPoint = Vector2.new(0, 0)
-body.BackgroundColor3 = C.panel
-body.Parent = window
-addBantik(body, 14)
-
--- разделитель под шапкой
-local lineTop = Instance.new("Frame")
-lineTop.Size = UDim2.new(1, -20, 0, 1)
-lineTop.Position = UDim2.fromOffset(10, 6)
-lineTop.BackgroundColor3 = C.line
-lineTop.BorderSizePixel = 0
-lineTop.Parent = body
-
--- ===== Статус-панель =====
-local status = Instance.new("TextLabel")
-status.Name = "Status"
-status.Size = UDim2.new(1, -24, 0, 26)
-status.Position = UDim2.fromOffset(12, 14)
-status.BackgroundTransparency = 1
-status.Text = "всё выключено"
-status.TextColor3 = C.text_dim
-status.TextSize = 13
-status.Font = Enum.Font.Gotham
-status.TextXAlignment = Enum.TextXAlignment.Left
-status.Parent = body
-
--- ===== Кнопка-утилита (розовая, общая) =====
-local function makeButton(name, text, y)
-    local btn = Instance.new("TextButton")
-    btn.Name = name
-    btn.Size = UDim2.new(1, -24, 0, 40)
-    btn.Position = UDim2.fromOffset(12, y)
-    btn.BackgroundColor3 = C.pink
-    btn.Text = text
-    btn.TextColor3 = Color3.fromRGB(255, 255, 255)
-    btn.TextSize = 14
-    btn.Font = Enum.Font.GothamBold
-    btn.Parent = body
-    addBantik(btn, 12)
-
-    -- индикатор ВКЛ/ВЫКЛ справа
-    local state = Instance.new("TextLabel")
-    state.Name = "State"
-    state.Size = UDim2.fromOffset(50, 20)
-    state.Position = UDim2.new(1, -58, 0, 10)
-    state.AnchorPoint = Vector2.new(0, 0)
-    state.BackgroundTransparency = 1
-    state.Text = "ВЫКЛ"
-    state.TextColor3 = C.text_dim
-    state.TextSize = 12
-    state.Font = Enum.Font.GothamBold
-    state.Parent = btn
-
-    return btn, state
-end
-
-local farmBtn, farmState = makeButton("Farm", "🎀 Авто-фарм", 52)
-local capBtn,  capState  = makeButton("Caps", "🎀 Капсулы", 104)
-
--- разделитель между кнопками
-local lineMid = Instance.new("Frame")
-lineMid.Size = UDim2.new(1, -24, 0, 1)
-lineMid.Position = UDim2.fromOffset(12, 158)
-lineMid.BackgroundColor3 = C.line
-lineMid.BorderSizePixel = 0
-lineMid.Parent = body
-
--- подпись внизу
-local foot = Instance.new("TextLabel")
-foot.Name = "Footer"
-foot.Size = UDim2.new(1, -24, 0, 22)
-foot.Position = UDim2.fromOffset(12, 320)
-foot.BackgroundTransparency = 1
-foot.Text = "VEYA — двигай за шапку · × — скрыть"
-foot.TextColor3 = C.text_dim
-foot.TextSize = 11
-foot.Font = Enum.Font.Gotham
-foot.TextXAlignment = Enum.TextXAlignment.Left
-foot.Parent = body
-
--- ===== Перетаскивание окна за шапку =====
-local dragging = false
-local dragStart, startPos
-
-header.InputBegan:Connect(function(input)
+game:GetService("UserInputService").InputEnded:Connect(function(input)
     if input.UserInputType == Enum.UserInputType.MouseButton1
-       or input.UserInputType == Enum.UserInputType.Touch then
-        dragging = true
-        dragStart = input.Position
-        startPos = window.Position
-    end
-end)
-
-header.InputEnded:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1
-       or input.UserInputType == Enum.UserInputType.Touch then
+    or input.UserInputType == Enum.UserInputType.Touch then
         dragging = false
     end
 end)
 
-game:GetService("UserInputService").InputChanged:Connect(function(input)
-    if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
-        local delta = input.Position - dragStart
-        window.Position = UDim2.fromOffset(
-            startPos.X.Offset + delta.X,
-            startPos.Y.Offset + delta.Y
-        )
-    end
+close.MouseButton1Click:Connect(function()
+    gui:Destroy()
 end)
-
--- ===== Логика закрытия / иконки VEYA =====
-local function hideWindow()
-    window.Visible = false
-    icon.Visible = true
-    iconTip.Visible = true
-end
-
-local function showWindow()
-    icon.Visible = false
-    iconTip.Visible = false
-    window.Visible = true
-end
-
-closeBtn.Activated:Connect(hideWindow)
-icon.Activated:Connect(showWindow)
-
--- ===== Состояния кнопок (каркас — без логики фарма) =====
-local farmOn = false
-local capsOn = false
-
-farmBtn.Activated:Connect(function()
-    farmOn = not farmOn
-    farmState.Text = farmOn and "ВКЛ" or "ВЫКЛ"
-    farmState.TextColor3 = farmOn and C.pink or C.text_dim
-    farmBtn.BackgroundColor3 = farmOn and C.pink_dark or C.pink
-    print("[VEYA] Авто-фарм " .. (farmOn and "ВКЛ" or "ВЫКЛ"))
-    --[[
-        СЮДА СВОЮ ЛОГИКУ АВТО-ФАРМА.
-        Кнопка только переключает состояние и показывает его в GUI.
-        Сам сбор валюты/орнаментов/капсул сюда не встраиваю —
-        это автоматизация в чужой игре, готовый код не даю.
-    ]]
-end)
-
-capBtn.Activated:Connect(function()
-    capsOn = not capsOn
-    capState.Text = capsOn and "ВКЛ" or "ВЫКЛ"
-    capState.TextColor3 = capsOn and C.pink or C.text_dim
-    capBtn.BackgroundColor3 = capsOn and C.pink_dark or C.pink
-    print("[VEYA] Капсулы " .. (capsOn and "ВКЛ" or "ВЫКЛ"))
-    --[[
-        СЮДА СВОЮ ЛОГИКУ СБОРА КАПСУЛ.
-        То же самое: состояние кнопка держит, интерфейс показывает,
-        но сам сбор валюты не пишу.
-    ]]
-end)
-
--- стартовое состояние
-print("[VEYA] GUI запущен. Перетаскивай за шапку, × — скрыть, иконка VEYA — вернуть."
